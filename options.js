@@ -1,6 +1,4 @@
-const GEMINI_MODEL_DEFAULT = 'gemini-flash-lite-latest';
-const geminiEndpoint = (model) =>
-  `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+// GEMINI_MODEL_DEFAULT, geminiText: gemini.js, loaded first by options.html.
 
 const apiKeyInput = document.getElementById('geminiApiKey');
 const modelInput = document.getElementById('geminiModel');
@@ -152,12 +150,9 @@ function readFileAsBase64(file) {
 }
 
 async function parseResumeWithGemini(apiKey, model, base64) {
-  const url = `${geminiEndpoint(model)}?key=${encodeURIComponent(apiKey)}`;
-  const body = {
-    contents: [{
-      parts: [
-        { inline_data: { mime_type: 'application/pdf', data: base64 } },
-        { text: `Extract this resume into a compact structured profile for job-fit screening. This profile is reused as context across many job-screening API calls, so optimize for token count — be concise, no filler words.
+  return geminiText(apiKey, model, [
+    { inline_data: { mime_type: 'application/pdf', data: base64 } },
+    { text: `Extract this resume into a compact structured profile for job-fit screening. This profile is reused as context across many job-screening API calls, so optimize for token count — be concise, no filler words.
 
 Output plain text with these labeled sections, in this order. Omit a section entirely if it does not apply.
 
@@ -172,29 +167,7 @@ EXPERIENCE: 1-2 line summary of work history. If the resume has no work-experien
 PROJECTS: up to 4 lines, format "ProjectName — one-line description naming the key tech used"
 
 Return only the structured profile. No preamble, no markdown, no code fences, no commentary.` }
-      ]
-    }]
-  };
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    let msg = `Gemini API error ${res.status}`;
-    try {
-      const j = JSON.parse(errText);
-      if (j?.error?.message) msg = j.error.message;
-    } catch (_) {
-      if (errText) msg += `: ${errText.slice(0, 300)}`;
-    }
-    throw new Error(msg);
-  }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned no text content.');
-  return text.trim();
+  ]);
 }
 
 async function handleFile(file) {

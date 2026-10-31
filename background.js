@@ -1,6 +1,4 @@
-const GEMINI_MODEL_DEFAULT = 'gemini-flash-lite-latest';
-const geminiEndpoint = (model) =>
-  `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+importScripts('gemini.js');
 
 function buildCheckJdSystem(resumeProfile) {
   return `You are an expert technical recruiter screening a job description for a specific candidate. Reason about fit the way an experienced engineering recruiter would — scan for blockers first, weigh actual technical overlap second, output one decision. Do not run a shallow keyword check.
@@ -41,65 +39,25 @@ Respond with ONLY a single valid JSON object. No prose before or after. No markd
 const LOG_JOB_SYSTEM = `Extract job details from this page. Respond ONLY with valid JSON, no markdown, no backticks:
 {"company": "string", "title": "string", "notes": "string (req ID if found, or internship term, or empty string)"}`;
 
-function stripFences(text) {
-  if (!text) return '';
-  let t = text.trim();
-  if (t.startsWith('```')) {
-    t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-  }
-  return t;
-}
+// Response schemas force Gemini's JSON mode, so the reply always parses.
+const CHECK_JD_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    decision: { type: 'STRING', enum: ['Apply', 'Skip'] },
+    reason: { type: 'STRING' }
+  },
+  required: ['decision', 'reason']
+};
 
-function extractJsonObject(text) {
-  const stripped = stripFences(text);
-  const first = stripped.indexOf('{');
-  const last = stripped.lastIndexOf('}');
-  if (first !== -1 && last !== -1 && last > first) {
-    return stripped.slice(first, last + 1);
-  }
-  return stripped;
-}
-
-async function callGemini(apiKey, model, systemInstruction, userText) {
-  const url = `${geminiEndpoint(model)}?key=${encodeURIComponent(apiKey)}`;
-  const body = {
-    system_instruction: { parts: [{ text: systemInstruction }] },
-    contents: [{ role: 'user', parts: [{ text: userText }] }]
-  };
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini API error ${res.status}: ${errText.slice(0, 300)}`);
-  }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned no text content.');
-  return text;
-}
-
-async function callGeminiJsonWithRetry(apiKey, model, systemInstruction, userText) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let raw;
-    try {
-      raw = await callGemini(apiKey, model, systemInstruction, userText);
-    } catch (e) {
-      if (attempt === 1) throw e;
-      continue;
-    }
-    try {
-      return JSON.parse(extractJsonObject(raw));
-    } catch (_) {
-      if (attempt === 1) {
-        throw new Error('Could not parse response. Try again.');
-      }
-    }
-  }
-  throw new Error('Could not parse response. Try again.');
-}
+const LOG_JOB_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    company: { type: 'STRING' },
+    title: { type: 'STRING' },
+    notes: { type: 'STRING' }
+  },
+  required: ['company', 'title', 'notes']
+};
 
 function getStorage(keys) {
   return new Promise((resolve) => {
@@ -207,7 +165,9 @@ function htmlToText(html) {
 // which we otherwise can't scrape. Returns plain text, or throws.
 async function fetchGreenhouseJd({ boardToken, jobId }) {
   const url = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(boardToken)}/jobs/${encodeURIComponent(jobId)}?content=true`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  // Short timeout: on failure we fall back to the scraped text, so a slow
+  // Greenhouse shouldn't hold up the whole check.
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
   if (!res.ok) {
     throw new Error(`Greenhouse API ${res.status} for board "${boardToken}" job ${jobId}`);
   }
@@ -256,7 +216,9 @@ async function handleCheckJd(payload) {
   const systemPrompt = buildCheckJdSystem(active.parsedText);
   const userMsg = `Here is the Job Description:\n${jdText}`;
   try {
-    const parsed = await callGeminiJsonWithRetry(geminiApiKey, model, systemPrompt, userMsg);
+    const parsed = await geminiJson(geminiApiKey, model, {
+      system: systemPrompt, text: userMsg, schema: CHECK_JD_SCHEMA
+    });
     return { success: true, ...parsed };
   } catch (e) {
     return { success: false, error: e.message || String(e) };
@@ -283,7 +245,9 @@ async function handleLogJob(payload) {
   // gate on Promise.all. resolveJdText may fetch the Greenhouse API first, but the
   // Sheets leg doesn't depend on the JD text so it still starts in parallel.
   const geminiPromise = resolveJdText(payload, 8000)
-    .then((pageText) => callGeminiJsonWithRetry(geminiApiKey, model, LOG_JOB_SYSTEM, pageText))
+    .then((pageText) => geminiJson(geminiApiKey, model, {
+      system: LOG_JOB_SYSTEM, text: pageText, schema: LOG_JOB_SCHEMA
+    }))
     .catch((e) => { throw new Error(`Job extraction failed: ${e.message || e}`); });
 
   const sheetsContextPromise = (async () => {
@@ -407,6 +371,15 @@ chrome.action.onClicked.addListener(async (tab) => {
       '[JobFilter] TOGGLE send failed:', e?.message || e,
       '| injected:', injected, '| url:', tab.url
     );
+  }
+});
+
+// Older versions suggested gemini-flash-lite-latest in Options; clear it once
+// so anyone who saved it moves to the new default instead of the alias.
+chrome.runtime.onInstalled.addListener(async () => {
+  const { geminiModel } = await getStorage(['geminiModel']);
+  if ((geminiModel || '').trim() === 'gemini-flash-lite-latest') {
+    await chrome.storage.local.remove('geminiModel');
   }
 });
 

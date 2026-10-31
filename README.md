@@ -28,6 +28,7 @@ No build step. Plain HTML / CSS / vanilla JS. No external runtime dependencies.
 chrome-extension/
 ├── manifest.json     # MV3 manifest, OAuth client ID, host permissions
 ├── background.js     # service worker; Gemini + Sheets API; toolbar click handler
+├── gemini.js         # shared Gemini client (model default, JSON mode, thinking, retries)
 ├── content.js        # injected overlay UI + DOM scraping
 ├── content.css       # scoped overlay styles, light/dark via prefers-color-scheme
 ├── options.html      # settings page
@@ -79,7 +80,7 @@ chrome-extension/
 1. Right-click the JobFilter icon → **Options**.
 2. Fill in:
    - **Gemini API key**
-   - **Gemini model** (default: `gemini-flash-lite-latest`; leave blank to use the default)
+   - **Gemini model** (default: `gemini-3.5-flash-lite`; leave blank to use the default)
    - **Google Sheet ID**
    - **Table name** (e.g. `Table3` — must match the Sheets-native Table name exactly, case-sensitive)
 3. Save.
@@ -122,7 +123,7 @@ Everything lives in `chrome.storage.local`:
 ```js
 {
   geminiApiKey: "string",
-  geminiModel: "string",          // optional; defaults to gemini-flash-lite-latest
+  geminiModel: "string",          // optional; defaults to gemini-3.5-flash-lite
   sheetId: "string",
   sheetTableNameIntern: "string",   // Sheets-native Table for intern roles ("Log intern" button)
   sheetTableNameFullTime: "string", // Sheets-native Table for full-time roles ("Log full-time" button)
@@ -140,6 +141,7 @@ Everything lives in `chrome.storage.local`:
 
 - **No build step.** Plain MV3 — the folder loads directly via `chrome://extensions → Load unpacked`.
 - **Service worker** (`background.js`) handles every external API call. Gemini uses an API key in the URL; Sheets uses an OAuth bearer token from `chrome.identity.getAuthToken`.
+- **Gemini requests** (`gemini.js`) set thinking to its lowest level, request JSON via a response schema, time out after 20 s (60 s for resume PDFs), and retry only timeouts, network errors, 429s and 5xx with a 1 s / 3 s backoff.
 - **Content script** (`content.js`) is a single IIFE with a `window.__jfOverlayInjected` guard — safe to be loaded once per page even on SPA route changes. All `chrome.*` calls are wrapped to handle the "extension context invalidated" case after a developer reload.
 - **Overlay visibility is per-tab.** A toolbar click sends `{ type: 'TOGGLE' }` to the active tab via `chrome.tabs.sendMessage`; the content script flips its local DOM state. `chrome.runtime.lastError` is swallowed for tabs without a content script (chrome://, the Web Store, etc.). No global visibility flag in storage.
 - **JD scraping** uses a hostname-keyed selector waterfall (LinkedIn → Workday → Greenhouse → Lever → Symplicity → generic `main` / `[role=main]` → fallback to `document.body.innerText`). Trims to 12 KB for Check JD, 8 KB for Log Job before going to Gemini.

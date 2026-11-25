@@ -31,8 +31,3 @@ build/
 # Logs
 *.log
 logs/
-
-# Local Claude / agent artifacts
-.claude/
-CLAUDE.md
-claude.md

@@ -10,7 +10,7 @@
   <main class="page">
     <header class="page-head">
       <h1>JobFilter</h1>
-      <p class="subtitle">Settings &amp; resume manager</p>
+      <p class="subtitle">Settings &amp; candidate profile</p>
     </header>
 
     <section class="card">
@@ -20,9 +20,14 @@
         <input id="geminiApiKey" type="password" autocomplete="off" placeholder="AIza..." />
       </label>
       <label class="field">
-        <span>Gemini model <em class="field-hint">(leave blank to use default: gemini-3.5-flash-lite)</em></span>
+        <span>Gemini model <em class="field-hint">(used by Check this JD, Log intern / Log full-time and the resume draft below. Leave blank to use default: gemini-3.5-flash-lite)</em></span>
         <input id="geminiModel" type="text" autocomplete="off" placeholder="gemini-3.5-flash-lite" />
       </label>
+      <div class="note">
+        List scanning (Scan next 20) uses Gemini Decision 1
+        (<code>gemini-decision-1</code>) on the same API key. Free tier: 200 requests/min,
+        50K tokens/min, 10K requests/day. The scanner paces itself under those limits.
+      </div>
       <label class="field">
         <span>Google Sheet ID</span>
         <input id="sheetId" type="text" autocomplete="off" placeholder="The long string between /d/ and /edit in your Sheet URL" />
@@ -42,25 +47,66 @@
     </section>
 
     <section class="card">
-      <h2>Resumes</h2>
-      <div id="resumeList" class="resume-list" aria-live="polite"></div>
+      <h2>Candidate profile</h2>
+      <p class="card-desc">
+        Sent with every screening request in place of a resume. Keep it short and factual.
+        Changing the profile invalidates saved scan verdicts, since they are tied to the profile.
+      </p>
+      <textarea id="candidateProfile" class="profile-text" rows="18" maxlength="8000" spellcheck="false" autocomplete="off" aria-label="Candidate profile text"></textarea>
+      <div id="profileStats" class="profile-stats" aria-live="polite"></div>
+      <div id="profileLimit" class="profile-limit" aria-live="polite" hidden></div>
+      <div class="row-actions wrap">
+        <button id="saveProfile" class="btn primary" type="button">Save profile</button>
+        <button id="resetProfile" class="btn outline" type="button">Reset to default</button>
+        <span id="resetConfirm" class="inline-confirm" hidden>
+          <span>Replace the text with the default profile?</span>
+          <button id="resetConfirmYes" class="btn danger small" type="button">Reset</button>
+          <button id="resetConfirmNo" class="btn outline small" type="button">Cancel</button>
+        </span>
+        <span id="profileToast" class="toast" aria-live="polite"></span>
+      </div>
+    </section>
 
-      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload PDF resume">
+    <section class="card">
+      <h2>Draft profile from resume <em class="field-hint">(optional)</em></h2>
+      <p class="card-desc">
+        Reads a resume PDF and drafts a profile in the same section format. The draft goes into
+        the profile box above without saving, so you can review it first. The resume itself is not stored.
+      </p>
+      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload PDF resume to draft a profile">
         <input id="fileInput" type="file" accept="application/pdf" hidden />
         <div class="drop-inner">
           <div class="drop-title">Drop PDF here or click to upload</div>
-          <div class="drop-sub">PDF only. Parsed with Gemini for job-screening context.</div>
+          <div class="drop-sub">PDF only. Target lanes and work authorization are kept from the current profile text.</div>
         </div>
         <div id="uploadStatus" class="upload-status" hidden>
           <span class="spinner" aria-hidden="true"></span>
-          <span class="upload-status-text">Parsing resume…</span>
+          <span class="upload-status-text">Reading resume…</span>
         </div>
       </div>
       <div id="uploadError" class="error-msg" hidden></div>
     </section>
+
+    <section class="card">
+      <h2>Saved scan verdicts</h2>
+      <p class="card-desc">
+        Verdicts are cached so revisited job lists are marked instantly without new requests.
+      </p>
+      <div id="verdictCount" class="verdict-count" aria-live="polite">Loading…</div>
+      <div class="row-actions wrap">
+        <button id="clearVerdicts" class="btn outline" type="button">Clear saved verdicts</button>
+        <span id="clearConfirm" class="inline-confirm" hidden>
+          <span>Delete all saved verdicts?</span>
+          <button id="clearConfirmYes" class="btn danger small" type="button">Clear</button>
+          <button id="clearConfirmNo" class="btn outline small" type="button">Cancel</button>
+        </span>
+        <span id="verdictToast" class="toast" aria-live="polite"></span>
+      </div>
+    </section>
   </main>
 
   <script src="gemini.js"></script>
+  <script src="profile.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

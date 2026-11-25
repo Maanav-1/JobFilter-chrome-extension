@@ -6,16 +6,21 @@
   --jf-soft-border: #e5e7eb;
   --jf-primary: #16a34a;
   --jf-primary-hover: #15803d;
+  --jf-check: #4f46e5;
+  --jf-check-hover: #4338ca;
   --jf-danger: #dc2626;
   --jf-danger-bg: #fef2f2;
   --jf-success-bg: #f0fdf4;
   --jf-skip-bg: #fef2f2;
+  --jf-warn: #d97706;
+  --jf-warn-bg: #fffbeb;
   --jf-shadow: 0 10px 30px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
 
   position: fixed;
   top: 16px;
   right: 16px;
-  width: 240px;
+  width: 248px;
+  max-width: calc(100vw - 16px);
   z-index: 999999;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 13px;
@@ -33,21 +38,28 @@
     --jf-soft-border: #1e293b;
     --jf-primary: #22c55e;
     --jf-primary-hover: #16a34a;
+    --jf-check: #6366f1;
+    --jf-check-hover: #4f46e5;
     --jf-danger: #f87171;
     --jf-danger-bg: rgba(248, 113, 113, 0.12);
     --jf-success-bg: rgba(34, 197, 94, 0.12);
     --jf-skip-bg: rgba(248, 113, 113, 0.12);
+    --jf-warn: #fbbf24;
+    --jf-warn-bg: rgba(251, 191, 36, 0.12);
   }
 }
 
 #jf-overlay[data-jf-hidden="true"] { display: none !important; }
+#jf-overlay [hidden] { display: none !important; }
 
 #jf-overlay .jf-card {
   background: var(--jf-bg);
   border: 1px solid var(--jf-border);
   border-radius: 12px;
   box-shadow: var(--jf-shadow);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
 }
@@ -128,6 +140,8 @@
   border-color: var(--jf-primary);
 }
 #jf-overlay .jf-btn-primary:hover { background: var(--jf-primary-hover); border-color: var(--jf-primary-hover); }
+#jf-overlay .jf-btn:disabled { cursor: default; opacity: 0.75; }
+#jf-overlay .jf-btn-primary:disabled:hover { background: var(--jf-primary); border-color: var(--jf-primary); }
 
 #jf-overlay .jf-btn-outline {
   background: transparent;
@@ -189,6 +203,7 @@
 
 #jf-overlay .jf-apply { background: var(--jf-success-bg); border-color: var(--jf-primary); }
 #jf-overlay .jf-skip { background: var(--jf-skip-bg); border-color: var(--jf-danger); }
+#jf-overlay .jf-unsure { background: var(--jf-warn-bg); border-color: var(--jf-warn); }
 #jf-overlay .jf-error { background: var(--jf-danger-bg); border-color: var(--jf-danger); }
 #jf-overlay .jf-logged { background: var(--jf-success-bg); border-color: var(--jf-primary); }
 
@@ -211,6 +226,7 @@
 }
 #jf-overlay .jf-apply .jf-badge { background: var(--jf-primary); color: #ffffff; }
 #jf-overlay .jf-skip .jf-badge { background: var(--jf-danger); color: #ffffff; }
+#jf-overlay .jf-unsure .jf-badge { background: var(--jf-warn); color: #ffffff; }
 #jf-overlay .jf-badge-error { background: var(--jf-danger); color: #ffffff; }
 
 #jf-overlay .jf-reason {
@@ -260,79 +276,190 @@
   white-space: nowrap;
 }
 
-#jf-overlay .jf-resume-row {
-  position: relative;
-  margin-top: 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--jf-soft-border);
+/* Scan section */
+#jf-overlay .jf-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--jf-soft-border);
+}
+#jf-overlay .jf-scan[hidden] { display: none !important; }
+/* Check this JD is always a filled indigo button, regardless of the outline or
+   primary class content.js assigns it. */
+#jf-overlay .jf-btn[data-action="check"],
+#jf-overlay .jf-btn-outline[data-action="check"],
+#jf-overlay .jf-btn-primary[data-action="check"] {
+  background: var(--jf-check);
+  color: #ffffff;
+  border-color: var(--jf-check);
+}
+#jf-overlay .jf-btn[data-action="check"]:hover,
+#jf-overlay .jf-btn-outline[data-action="check"]:hover,
+#jf-overlay .jf-btn-primary[data-action="check"]:hover {
+  background: var(--jf-check-hover);
+  border-color: var(--jf-check-hover);
+}
+#jf-overlay .jf-btn[data-action="check"]:disabled,
+#jf-overlay .jf-btn[data-action="check"]:disabled:hover {
+  background: var(--jf-check);
+  border-color: var(--jf-check);
+}
+#jf-overlay .jf-btn[data-action="check"]:focus-visible {
+  outline: 2px solid var(--jf-check);
+  outline-offset: 2px;
 }
 
-#jf-overlay .jf-resume-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  background: transparent;
-  border: none;
-  padding: 4px 2px;
+#jf-overlay .jf-scan-head {
   font-size: 11px;
+  line-height: 1.4;
   color: var(--jf-muted);
-  cursor: pointer;
-  font-family: inherit;
-  border-radius: 4px;
-}
-#jf-overlay .jf-resume-label:hover { color: var(--jf-fg); }
-#jf-overlay .jf-resume-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 90%;
-  text-align: left;
-}
-#jf-overlay .jf-caret { font-size: 10px; opacity: 0.7; }
-
-#jf-overlay .jf-resume-menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 4px);
-  background: var(--jf-bg);
-  border: 1px solid var(--jf-border);
-  border-radius: 8px;
-  box-shadow: var(--jf-shadow);
-  max-height: 180px;
-  overflow-y: auto;
-  z-index: 1;
-  padding: 4px;
+  overflow-wrap: anywhere;
 }
 
-#jf-overlay .jf-menu-item {
+#jf-overlay .jf-scan-row {
+  display: flex;
+  gap: 6px;
+}
+#jf-overlay .jf-scan-row .jf-btn { flex: 1; }
+#jf-overlay .jf-scan-row .jf-stop { flex: 0 0 auto; width: auto; padding: 8px 12px; }
+
+#jf-overlay .jf-scan-status,
+#jf-overlay .jf-scan-wait {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--jf-fg);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#jf-overlay .jf-scan-status[data-tone="error"] {
+  color: var(--jf-danger);
+  background: var(--jf-danger-bg);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+#jf-overlay .jf-scan-wait { color: var(--jf-warn); }
+#jf-overlay .jf-check-wait {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--jf-warn);
+  overflow-wrap: anywhere;
+}
+#jf-overlay .jf-scan-wait[hidden],
+#jf-overlay .jf-check-wait[hidden] { display: none !important; }
+
+#jf-overlay .jf-toggle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  background: transparent;
-  border: none;
-  text-align: left;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 6px;
   font-size: 12px;
   color: var(--jf-fg);
   cursor: pointer;
+  user-select: none;
+  margin: 0;
+}
+#jf-overlay .jf-toggle input {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--jf-primary);
+  cursor: pointer;
+}
+
+/* Footer */
+#jf-overlay .jf-footer {
+  padding-top: 6px;
+  border-top: 1px solid var(--jf-soft-border);
+}
+#jf-overlay .jf-link {
+  background: transparent;
+  border: none;
+  padding: 2px;
   font-family: inherit;
-}
-#jf-overlay .jf-menu-item:hover { background: var(--jf-soft-border); }
-#jf-overlay .jf-menu-item.is-active { color: var(--jf-primary); font-weight: 600; }
-#jf-overlay .jf-menu-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 80%;
-}
-#jf-overlay .jf-menu-check { font-size: 10px; }
-#jf-overlay .jf-menu-empty {
-  padding: 8px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--jf-muted);
-  text-align: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#jf-overlay .jf-link:hover { color: var(--jf-fg); }
+
+/* Page marks on host rows. Selectors are attribute based and use !important
+   because host pages style their rows with high specificity. */
+[data-jf-verdict="apply"] {
+  box-shadow: inset 3px 0 0 #16a34a !important;
+  background-color: rgba(22, 163, 74, 0.08) !important;
+}
+[data-jf-verdict="skip"] { opacity: 0.55 !important; }
+[data-jf-verdict="unsure"] {
+  box-shadow: inset 3px 0 0 #d97706 !important;
+  background-color: rgba(217, 119, 6, 0.08) !important;
+}
+[data-jf-verdict="error"] { box-shadow: inset 3px 0 0 #9ca3af !important; }
+/* Table rows ignore inset box-shadow in some layouts; draw it on the first cell. */
+tr[data-jf-verdict="apply"] > :first-child { box-shadow: inset 3px 0 0 #16a34a !important; }
+tr[data-jf-verdict="unsure"] > :first-child { box-shadow: inset 3px 0 0 #d97706 !important; }
+tr[data-jf-verdict="error"] > :first-child { box-shadow: inset 3px 0 0 #9ca3af !important; }
+
+html[data-jf-only-apply] [data-jf-verdict="skip"] { display: none !important; }
+
+.jf-mark {
+  all: initial !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  margin: 0 0 0 6px !important;
+  padding: 0 !important;
+  vertical-align: middle !important;
+  border-radius: 50% !important;
+  border: none !important;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  font-style: normal !important;
+  line-height: 16px !important;
+  text-align: center !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: #ffffff !important;
+  background: #6b7280 !important;
+  cursor: help !important;
+  user-select: none !important;
+  /* Above full-card overlay links so the tooltip still shows on hover. */
+  position: relative !important;
+  z-index: 1 !important;
+  pointer-events: auto !important;
+  float: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.jf-mark[data-jf-state="apply"] { background: #16a34a !important; }
+.jf-mark[data-jf-state="skip"] { background: #dc2626 !important; }
+.jf-mark[data-jf-state="unsure"] { background: #d97706 !important; }
+.jf-mark[data-jf-state="error"] { background: #6b7280 !important; }
+.jf-mark[data-jf-state="pending"] {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  background: transparent !important;
+  border: 2px solid rgba(127, 127, 127, 0.35) !important;
+  border-top-color: #2563eb !important;
+  animation: jf-spin 0.8s linear infinite !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-jf-verdict="apply"] { background-color: rgba(34, 197, 94, 0.12) !important; }
+  [data-jf-verdict="unsure"] { background-color: rgba(251, 191, 36, 0.12) !important; }
+  .jf-mark[data-jf-state="apply"] { background: #22c55e !important; color: #052e16 !important; }
+  .jf-mark[data-jf-state="skip"] { background: #ef4444 !important; }
+  .jf-mark[data-jf-state="unsure"] { background: #f59e0b !important; color: #1c1917 !important; }
+  .jf-mark[data-jf-state="error"] { background: #9ca3af !important; color: #111827 !important; }
+  .jf-mark[data-jf-state="pending"] { border-top-color: #60a5fa !important; }
 }

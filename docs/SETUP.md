@@ -43,7 +43,7 @@ Full setup for [JobFilter](../README.md). For how it works inside, see [ARCHITEC
    - **Gemini API key**
    - **Gemini model** — used for Check JD, logging and the resume draft (default: `gemini-3.5-flash-lite`; leave blank to use the default)
    - **Google Sheet ID**
-   - **Intern table name** and **Full-time table name** — must match the Sheets-native Table names exactly (case-sensitive)
+   - **Intern table name** and **Full-time table name** — must match the Sheets-native Table names (upper or lower case does not matter). Leave blank to add rows to columns A to F of the first tab
 3. Save.
 4. Review the **Candidate profile**. It starts with a default; edit it, or drop a resume PDF into **Draft profile from resume** to generate a draft, review it, then **Save profile**.
 
@@ -82,10 +82,10 @@ The skip, unsure and apply rules are listed in [ARCHITECTURE.md](ARCHITECTURE.md
 | `Access blocked: JobFilter has not completed verification` | OAuth consent screen is in Testing mode and your account isn't a test user | Google Cloud → OAuth consent screen → add your email under Test users |
 | Scan section doesn't appear | Not on a supported list page, or the list hasn't loaded yet | Open the job search / list view (not a single job page) and wait for results |
 | Many **!** marks on NUWorks / Handshake | Signed out of the site | Sign in again on that tab, then scan |
-| "Daily Gemini Decision limit reached" | Free tier allows 10,000 requests/day per project | Wait for midnight Pacific, or enable billing on the Cloud project |
+| "Daily Gemini Decision limit reached" | The extension stops at 9,800 requests a day, just under the free tier's 10,000 | Wait for midnight Pacific. With billing enabled, also raise `DECISION_DAILY_CAP` in `decision.js` |
 | "Waiting for rate limit…" during a scan | Normal pacing under the per-minute token limit | Nothing to do |
-| `models/<name> is not found for API version v1beta` | Wrong Gemini model ID for logging | Leave the model blank in Options to use the default |
-| `Unable to parse range: Table3` | Table name doesn't match | Confirm the Table name matches exactly (case-sensitive) |
+| `models/<name> is not found for API version v1beta` | Wrong Gemini model ID in Options | Leave the model blank in Options to use the default |
+| `Table "Table3" not found` | Table name doesn't match | Use one of the names listed in the error |
 | Spinner hangs / "refresh this page" | Content script orphaned by an extension reload | Refresh the tab |
 | `Google sign-in failed` | OAuth token expired / revoked | `chrome://extensions` → reload the extension, then log again to re-consent |
 

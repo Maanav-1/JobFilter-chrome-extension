@@ -19,13 +19,15 @@ List scanning works on GitHub internship tables (SimplifyJobs style), NUWorks, L
 
 ## How it works
 
+This is what **Scan next 20** does for each job:
+
 ```mermaid
-flowchart LR
-  A["Site adapter<br/>sites/*.js"] --> B{"Saved verdict or<br/>obvious title?"}
-  B -- yes --> F["Mark on the row"]
-  B -- no --> C["Fetch and condense<br/>condense.js"]
+flowchart TB
+  A["Read the job list<br/>sites/*.js"] --> B{"Saved verdict or<br/>obvious title?"}
+  B -- no --> C["Fetch the description (sites/*.js)<br/>and shorten it (condense.js)"]
   C --> D["Rate limiter + Gemini<br/>decision.js"]
   D --> E["Probabilities to verdict<br/>screen.js"]
+  B -- yes --> F["Mark the row"]
   E --> F
 ```
 
@@ -48,7 +50,7 @@ Plain JavaScript, HTML and CSS with no build step and no runtime dependencies. G
 3. Edit the **Candidate profile** in Options. It ships with a default; you can also draft one from a resume PDF.
 4. Open a supported job list, click the toolbar icon, then **Scan next 20**.
 
-That is enough for screening. Logging to Sheets also needs your own Google OAuth client ID in `manifest.json` and a sheet with a named table. [docs/SETUP.md](docs/SETUP.md) covers that step by step, along with troubleshooting and API quotas.
+That is enough for screening. Logging to Sheets also needs your own Google OAuth client ID in `manifest.json` and a Google Sheet. [docs/SETUP.md](docs/SETUP.md) covers that step by step, along with troubleshooting and API quotas.
 
 ## Limits
 
